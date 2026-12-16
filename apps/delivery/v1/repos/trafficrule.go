@@ -12,23 +12,23 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package trafficrepos
+package deliveryrepos
 
 import (
 	"context"
 
-	trafficpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/traffic/v1"
+	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
 )
 
 // ITrafficRule stores the traffic rules.
 type ITrafficRule interface {
 	Create(ctx context.Context,
-		model *trafficpb.TrafficRule) (*trafficpb.TrafficRule, error)
-	Update(ctx context.Context, model *trafficpb.TrafficRule,
+		model *deliverypb.TrafficRule) (*deliverypb.TrafficRule, error)
+	Update(ctx context.Context, model *deliverypb.TrafficRule,
 		paths []string) error
-	Get(ctx context.Context, id string) (*trafficpb.TrafficRule, error)
+	Get(ctx context.Context, id string) (*deliverypb.TrafficRule, error)
 	Delete(ctx context.Context, id string) error
 
-	List(ctx context.Context, req *trafficpb.ListTrafficRulesRequest,
-	) ([]*trafficpb.TrafficRule, int64, error)
+	List(ctx context.Context, req *deliverypb.ListTrafficRulesRequest,
+	) ([]*deliverypb.TrafficRule, int64, error)
 }

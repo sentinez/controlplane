@@ -12,38 +12,38 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package trafficfac wires the traffic service.
-package trafficfac
+// Package deliveryfac wires the delivery service.
+package deliveryfac
 
 import (
 	"context"
 	"fmt"
 
 	consolefac "github.com/sentinez/controlplane/apps/console/v1/factory"
-	traffichdl "github.com/sentinez/controlplane/apps/traffic/v1/handler"
-	"github.com/sentinez/controlplane/apps/traffic/v1/repos/trafficrule"
-	trafficsvc "github.com/sentinez/controlplane/apps/traffic/v1/service"
-	trafficpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/traffic/v1"
+	deliveryhdl "github.com/sentinez/controlplane/apps/delivery/v1/handler"
+	"github.com/sentinez/controlplane/apps/delivery/v1/repos/trafficrule"
+	deliverysvc "github.com/sentinez/controlplane/apps/delivery/v1/service"
+	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
-// NewDefaultHandler initializes the Traffic handler with its
+// NewDefaultHandler initializes the Delivery handler with its
 // dependencies.
 func NewDefaultHandler(ctx context.Context,
 	appConf *settingpb.Config,
-) (trafficpb.TrafficServiceServer, error) {
+) (deliverypb.DeliveryServiceServer, error) {
 	service, err := NewDefaultService(ctx, appConf)
 	if err != nil {
 		return nil, err
 	}
 
-	return traffichdl.New(service), nil
+	return deliveryhdl.New(service), nil
 }
 
-// NewDefaultService initializes the Traffic service.
+// NewDefaultService initializes the Delivery service.
 func NewDefaultService(ctx context.Context,
 	appConf *settingpb.Config,
-) (*trafficsvc.TrafficService, error) {
+) (*deliverysvc.DeliveryService, error) {
 	trafficRuleRepo, err := trafficrule.New(ctx, appConf)
 	if err != nil {
 		return nil, fmt.Errorf("trafficrule repo: %w", err)
@@ -55,5 +55,5 @@ func NewDefaultService(ctx context.Context,
 		return nil, err
 	}
 
-	return trafficsvc.New(trafficRuleRepo, az), nil
+	return deliverysvc.New(trafficRuleRepo, az), nil
 }

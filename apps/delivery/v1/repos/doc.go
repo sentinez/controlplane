@@ -12,8 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package trafficrepos declares what the business logic needs of the
+// Package deliveryrepos declares what the business logic needs of the
 // storage of the traffic rules; it imports no database, the packages below
 // it implement it. A call given the context of a dbx.Transactor joins its
 // transaction. A row that does not exist is szerror.ErrNotFound.
-package trafficrepos
+package deliveryrepos

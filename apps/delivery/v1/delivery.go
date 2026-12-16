@@ -12,49 +12,49 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package traffic provides the Traffic service.
-package traffic
+// Package delivery provides the Delivery service.
+package delivery
 
 import (
 	"context"
 
-	trafficfac "github.com/sentinez/controlplane/apps/traffic/v1/factory"
+	deliveryfac "github.com/sentinez/controlplane/apps/delivery/v1/factory"
 	"github.com/sentinez/core/szgrpc"
-	trafficpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/traffic/v1"
+	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"google.golang.org/grpc"
 )
 
-// Traffic serves TrafficServiceServer over gRPC.
-type Traffic struct {
+// Delivery serves DeliveryServiceServer over gRPC.
+type Delivery struct {
 	*szgrpc.Server
-	hdl  trafficpb.TrafficServiceServer
+	hdl  deliverypb.DeliveryServiceServer
 	conf *settingpb.Config
 }
 
-// NewService creates the traffic gRPC server.
+// NewService creates the delivery gRPC server.
 // opts are the options of the gRPC server, at least the authorization
 // of interceptor.ServerOptions: without it every method is open.
 func NewService(
 	ctx context.Context, conf *settingpb.Config,
 	opts []grpc.ServerOption,
-) (*Traffic, error) {
-	hdl, err := trafficfac.NewDefaultHandler(ctx, conf)
+) (*Delivery, error) {
+	hdl, err := deliveryfac.NewDefaultHandler(ctx, conf)
 	if err != nil {
 		return nil, err
 	}
 
-	return &Traffic{
+	return &Delivery{
 		Server: szgrpc.New(opts...),
 		hdl:    hdl,
 		conf:   conf,
 	}, nil
 }
 
-// Start serves traffic, registered in consul; opts are applied after the
+// Start serves delivery, registered in consul; opts are applied after the
 // defaults, e.g. szgrpc.WithAddress.
-func (mod *Traffic) Start(opts ...szgrpc.ServerOption) error {
-	trafficpb.RegisterTrafficServiceServer(mod.AsServer(), mod.hdl)
+func (mod *Delivery) Start(opts ...szgrpc.ServerOption) error {
+	deliverypb.RegisterDeliveryServiceServer(mod.AsServer(), mod.hdl)
 
 	opts = append([]szgrpc.ServerOption{szgrpc.WithDiscorvery(true)}, opts...)
 

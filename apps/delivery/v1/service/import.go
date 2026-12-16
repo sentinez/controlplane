@@ -12,28 +12,28 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package trafficsvc
+package deliverysvc
 
 import (
 	"context"
 	"fmt"
 
 	"github.com/sentinez/controlplane/pkg/byname"
-	trafficpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/traffic/v1"
-	trafficrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/traffic/v1"
+	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
+	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 
-// ImportTrafficRules stores the traffic rules of the TrafficControl of a
+// ImportTrafficRules stores the traffic rules of the Delivery of a
 // proxy.yaml under owner, matched by name against the rules owner already
 // has. Stored rules missing from rules are left untouched.
-func (srv *TrafficService) ImportTrafficRules(ctx context.Context,
-	owner *typepb.Owner, rules []*trafficrulepb.TrafficRule) error {
+func (srv *DeliveryService) ImportTrafficRules(ctx context.Context,
+	owner *typepb.Owner, rules []*deliveryrulepb.TrafficRule) error {
 	if len(rules) == 0 {
 		return nil
 	}
 
-	models := make([]*trafficpb.TrafficRule, 0, len(rules))
+	models := make([]*deliverypb.TrafficRule, 0, len(rules))
 	for _, rule := range rules {
 		model := trafficRuleFromEdge(owner, rule)
 		if err := validateTrafficRule(model); err != nil {
@@ -44,7 +44,7 @@ func (srv *TrafficService) ImportTrafficRules(ctx context.Context,
 	}
 
 	stored, _, err := srv.trafficRuleRepo.List(ctx,
-		&trafficpb.ListTrafficRulesRequest{
+		&deliverypb.ListTrafficRulesRequest{
 			ResourceIds: []string{owner.GetResourceId()},
 		})
 	if err != nil {
@@ -55,8 +55,8 @@ func (srv *TrafficService) ImportTrafficRules(ctx context.Context,
 }
 
 // upsert creates model, or updates the stored rule id when there is one.
-func (srv *TrafficService) upsert(ctx context.Context,
-	model *trafficpb.TrafficRule, id string) error {
+func (srv *DeliveryService) upsert(ctx context.Context,
+	model *deliverypb.TrafficRule, id string) error {
 	if id == "" {
 		_, err := srv.trafficRuleRepo.Create(ctx, model)
 		return err
@@ -68,8 +68,8 @@ func (srv *TrafficService) upsert(ctx context.Context,
 
 // trafficRuleFromEdge maps a proxy.yaml traffic rule to the API model.
 func trafficRuleFromEdge(owner *typepb.Owner,
-	rule *trafficrulepb.TrafficRule) *trafficpb.TrafficRule {
-	return &trafficpb.TrafficRule{
+	rule *deliveryrulepb.TrafficRule) *deliverypb.TrafficRule {
+	return &deliverypb.TrafficRule{
 		Owner:        owner,
 		Name:         rule.GetName(),
 		Description:  rule.GetDescription(),

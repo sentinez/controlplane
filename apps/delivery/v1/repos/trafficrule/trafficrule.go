@@ -19,24 +19,24 @@ import (
 	"context"
 
 	sq "github.com/Masterminds/squirrel"
-	trafficrepos "github.com/sentinez/controlplane/apps/traffic/v1/repos"
+	deliveryrepos "github.com/sentinez/controlplane/apps/delivery/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szprefix"
 	"github.com/sentinez/pkg/szrand"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/dbx/postgres"
-	trafficpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/traffic/v1"
+	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 
-var _ trafficrepos.ITrafficRule = (*TrafficRule)(nil)
+var _ deliveryrepos.ITrafficRule = (*TrafficRule)(nil)
 
 // New the repository of the traffic rules of appConf.
 func New(ctx context.Context,
-	appConf *settingpb.Config) (trafficrepos.ITrafficRule, error) {
-	storage, err := postgres.New[trafficpb.TrafficRule](ctx, appConf,
-		schema.TrafficTrafficRules())
+	appConf *settingpb.Config) (deliveryrepos.ITrafficRule, error) {
+	storage, err := postgres.New[deliverypb.TrafficRule](ctx, appConf,
+		schema.DeliveryTrafficRules())
 	if err != nil {
 		return nil, err
 	}
@@ -44,20 +44,20 @@ func New(ctx context.Context,
 	return &TrafficRule{storage: storage}, nil
 }
 
-// TrafficRule stores the traffic rules in sztable.TrafficTrafficRules.
+// TrafficRule stores the traffic rules in sztable.DeliveryTrafficRules.
 type TrafficRule struct {
-	storage dbx.Database[trafficpb.TrafficRule]
+	storage dbx.Database[deliverypb.TrafficRule]
 }
 
 // List the rules matching the filters of req, and their total when
 // req.page asks for it.
 func (r *TrafficRule) List(ctx context.Context,
-	req *trafficpb.ListTrafficRulesRequest,
-) ([]*trafficpb.TrafficRule, int64, error) {
+	req *deliverypb.ListTrafficRulesRequest,
+) ([]*deliverypb.TrafficRule, int64, error) {
 	builder := buildListQuery(r.selectQuery(req.GetPage()), req)
 
 	models, err := r.storage.CollectRows(ctx, builder,
-		trafficpb.ScanTrafficRule)
+		deliverypb.ScanTrafficRule)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -76,7 +76,7 @@ func (r *TrafficRule) List(ctx context.Context,
 
 // Create stores model under a new id.
 func (r *TrafficRule) Create(ctx context.Context,
-	model *trafficpb.TrafficRule) (*trafficpb.TrafficRule, error) {
+	model *deliverypb.TrafficRule) (*deliverypb.TrafficRule, error) {
 	model.Id = szrand.NewUUID(szprefix.TrafficRule)
 	values, err := trafficRuleRow(model)
 	if err != nil {
@@ -84,10 +84,10 @@ func (r *TrafficRule) Create(ctx context.Context,
 	}
 
 	query := postgres.InsertReturning(r.storage, values,
-		trafficpb.TrafficRuleColumns()...)
+		deliverypb.TrafficRuleColumns()...)
 
 	return r.storage.CollectOneRow(ctx, query,
-		trafficpb.ScanOneTrafficRule)
+		deliverypb.ScanOneTrafficRule)
 }
 
 // Delete removes the rule id.
@@ -97,17 +97,17 @@ func (r *TrafficRule) Delete(ctx context.Context, id string) error {
 
 // Get the rule id.
 func (r *TrafficRule) Get(ctx context.Context,
-	id string) (*trafficpb.TrafficRule, error) {
+	id string) (*deliverypb.TrafficRule, error) {
 	builder := r.selectQuery(nil).
-		Where(sq.Eq{trafficpb.TrafficRule_Id: id})
+		Where(sq.Eq{deliverypb.TrafficRule_Id: id})
 
-	return r.storage.Select(ctx, builder, trafficpb.ScanOneTrafficRule)
+	return r.storage.Select(ctx, builder, deliverypb.ScanOneTrafficRule)
 }
 
 // Update writes the columns of the fields of model paths names, as
 // szprotobuf.ApplyMask returns them; a path of no column is skipped.
 func (r *TrafficRule) Update(ctx context.Context,
-	model *trafficpb.TrafficRule, paths []string) error {
+	model *deliverypb.TrafficRule, paths []string) error {
 	values, err := trafficRuleRow(model)
 	if err != nil {
 		return err
@@ -122,7 +122,7 @@ func (r *TrafficRule) Update(ctx context.Context,
 
 // total counts the rows matching the list filters.
 func (r *TrafficRule) total(ctx context.Context,
-	req *trafficpb.ListTrafficRulesRequest) (int64, error) {
+	req *deliverypb.ListTrafficRulesRequest) (int64, error) {
 	builder := buildListQuery(postgres.CountBuilder(r.storage), req)
 
 	var total int64
@@ -135,25 +135,25 @@ func (r *TrafficRule) total(ctx context.Context,
 
 func (r *TrafficRule) selectQuery(page *typepb.Pages) sq.SelectBuilder {
 	return postgres.SelectBuilder(r.storage, page,
-		trafficpb.TrafficRuleColumns()...)
+		deliverypb.TrafficRuleColumns()...)
 }
 
 func buildListQuery(builder sq.SelectBuilder,
-	req *trafficpb.ListTrafficRulesRequest) sq.SelectBuilder {
+	req *deliverypb.ListTrafficRulesRequest) sq.SelectBuilder {
 	if ids := req.GetIds(); len(ids) > 0 {
-		builder = builder.Where(sq.Eq{trafficpb.TrafficRule_Id: ids})
+		builder = builder.Where(sq.Eq{deliverypb.TrafficRule_Id: ids})
 	}
 
 	if ids := req.GetResourceIds(); len(ids) > 0 {
 		builder = builder.Where(
-			sq.Eq{trafficpb.TrafficRule_OwnerResourceId: ids})
+			sq.Eq{deliverypb.TrafficRule_OwnerResourceId: ids})
 	}
 
 	return builder
 }
 
 // trafficRuleRow the stored columns of model.
-func trafficRuleRow(model *trafficpb.TrafficRule) (postgres.M, error) {
+func trafficRuleRow(model *deliverypb.TrafficRule) (postgres.M, error) {
 	params, err := postgres.ProtoJSON(model.GetActionParams())
 	if err != nil {
 		return nil, err
@@ -161,15 +161,15 @@ func trafficRuleRow(model *trafficpb.TrafficRule) (postgres.M, error) {
 
 	owner := model.GetOwner()
 	return postgres.M{
-		trafficpb.TrafficRule_Id:              model.GetId(),
-		trafficpb.TrafficRule_Name:            model.GetName(),
-		trafficpb.TrafficRule_Description:     model.GetDescription(),
-		trafficpb.TrafficRule_Expr:            model.GetExpr(),
-		trafficpb.TrafficRule_Status:          model.GetStatus(),
-		trafficpb.TrafficRule_Priority:        model.GetPriority(),
-		trafficpb.TrafficRule_Action:          model.GetAction(),
-		trafficpb.TrafficRule_ActionParams:    params,
-		trafficpb.TrafficRule_OwnerResourceId: owner.GetResourceId(),
-		trafficpb.TrafficRule_OwnerTenantId:   owner.GetTenantId(),
+		deliverypb.TrafficRule_Id:              model.GetId(),
+		deliverypb.TrafficRule_Name:            model.GetName(),
+		deliverypb.TrafficRule_Description:     model.GetDescription(),
+		deliverypb.TrafficRule_Expr:            model.GetExpr(),
+		deliverypb.TrafficRule_Status:          model.GetStatus(),
+		deliverypb.TrafficRule_Priority:        model.GetPriority(),
+		deliverypb.TrafficRule_Action:          model.GetAction(),
+		deliverypb.TrafficRule_ActionParams:    params,
+		deliverypb.TrafficRule_OwnerResourceId: owner.GetResourceId(),
+		deliverypb.TrafficRule_OwnerTenantId:   owner.GetTenantId(),
 	}, nil
 }

@@ -12,40 +12,40 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package trafficsvc implements the traffic service: the traffic rules
-// of the TrafficControl of the resources.
-package trafficsvc
+// Package deliverysvc implements the delivery service: the traffic rules
+// of the Delivery of the resources.
+package deliverysvc
 
 import (
 	"context"
 
-	trafficrepos "github.com/sentinez/controlplane/apps/traffic/v1/repos"
+	deliveryrepos "github.com/sentinez/controlplane/apps/delivery/v1/repos"
 	"github.com/sentinez/controlplane/pkg/authz"
-	trafficpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/traffic/v1"
+	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
 )
 
-var _ trafficpb.TrafficServiceServer = (*TrafficService)(nil)
+var _ deliverypb.DeliveryServiceServer = (*DeliveryService)(nil)
 
-// New creates a new TrafficService.
+// New creates a new DeliveryService.
 func New(
-	trafficRuleRepo trafficrepos.ITrafficRule,
+	trafficRuleRepo deliveryrepos.ITrafficRule,
 	az *authz.Authorizer,
-) *TrafficService {
-	return &TrafficService{
+) *DeliveryService {
+	return &DeliveryService{
 		trafficRuleRepo: trafficRuleRepo,
 		authz:           az,
 	}
 }
 
-// TrafficService handles the traffic rules.
-type TrafficService struct {
-	trafficRuleRepo trafficrepos.ITrafficRule
+// DeliveryService handles the traffic rules.
+type DeliveryService struct {
+	trafficRuleRepo deliveryrepos.ITrafficRule
 	authz           *authz.Authorizer
 }
 
 // Status returns the health status of the service.
-func (srv *TrafficService) Status(_ context.Context,
-	_ *trafficpb.StatusRequest,
-) (*trafficpb.StatusResponse, error) {
-	return &trafficpb.StatusResponse{Msg: "OK"}, nil
+func (srv *DeliveryService) Status(_ context.Context,
+	_ *deliverypb.StatusRequest,
+) (*deliverypb.StatusResponse, error) {
+	return &deliverypb.StatusResponse{Msg: "OK"}, nil
 }

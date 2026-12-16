@@ -12,16 +12,16 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package trafficsvc
+package deliverysvc
 
 import (
 	"context"
 	"testing"
 
-	trafficrepos "github.com/sentinez/controlplane/apps/traffic/v1/repos"
-	trafficpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/traffic/v1"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
-	trafficrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/traffic/v1"
+	deliveryrepos "github.com/sentinez/controlplane/apps/delivery/v1/repos"
+	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
+	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -29,9 +29,9 @@ import (
 )
 
 const (
-	_redirect     = rulepb.TrafficActionType_TRAFFIC_ACTION_TYPE_REDIRECT
-	_routeTo      = rulepb.TrafficActionType_TRAFFIC_ACTION_TYPE_ROUTE_TO
-	_modifyHeader = rulepb.TrafficActionType_TRAFFIC_ACTION_TYPE_MODIFY_HEADER
+	_redirect     = secpb.TrafficActionType_TRAFFIC_ACTION_TYPE_REDIRECT
+	_routeTo      = secpb.TrafficActionType_TRAFFIC_ACTION_TYPE_ROUTE_TO
+	_modifyHeader = secpb.TrafficActionType_TRAFFIC_ACTION_TYPE_MODIFY_HEADER
 )
 
 var _owner = &typepb.Owner{TenantId: "tnt_a", ResourceId: "rsrc_a"}
@@ -39,25 +39,25 @@ var _owner = &typepb.Owner{TenantId: "tnt_a", ResourceId: "rsrc_a"}
 // fakeRepo keeps the rules in memory; the methods it lacks panic
 // through the nil interface.
 type fakeRepo struct {
-	trafficrepos.ITrafficRule
+	deliveryrepos.ITrafficRule
 
-	stored  []*trafficpb.TrafficRule
-	created []*trafficpb.TrafficRule
-	updated []*trafficpb.TrafficRule
+	stored  []*deliverypb.TrafficRule
+	created []*deliverypb.TrafficRule
+	updated []*deliverypb.TrafficRule
 }
 
-func (f *fakeRepo) List(context.Context, *trafficpb.ListTrafficRulesRequest,
-) ([]*trafficpb.TrafficRule, int64, error) {
+func (f *fakeRepo) List(context.Context, *deliverypb.ListTrafficRulesRequest,
+) ([]*deliverypb.TrafficRule, int64, error) {
 	return f.stored, int64(len(f.stored)), nil
 }
 
 func (f *fakeRepo) Create(_ context.Context,
-	m *trafficpb.TrafficRule) (*trafficpb.TrafficRule, error) {
+	m *deliverypb.TrafficRule) (*deliverypb.TrafficRule, error) {
 	f.created = append(f.created, m)
 	return m, nil
 }
 
-func (f *fakeRepo) Update(_ context.Context, m *trafficpb.TrafficRule,
+func (f *fakeRepo) Update(_ context.Context, m *deliverypb.TrafficRule,
 	_ []string) error {
 	f.updated = append(f.updated, m)
 	return nil
@@ -75,7 +75,7 @@ func paramsOf(t *testing.T, m map[string]any) *structpb.Struct {
 func TestValidateTrafficRule(t *testing.T) {
 	tests := []struct {
 		name       string
-		giveAction rulepb.TrafficActionType
+		giveAction secpb.TrafficActionType
 		giveParams map[string]any
 		wantErr    bool
 	}{
@@ -89,7 +89,7 @@ func TestValidateTrafficRule(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := validateTrafficRule(&trafficpb.TrafficRule{
+			err := validateTrafficRule(&deliverypb.TrafficRule{
 				Action:       tt.giveAction,
 				ActionParams: paramsOf(t, tt.giveParams),
 			})
@@ -103,15 +103,15 @@ func TestValidateTrafficRuleNil(t *testing.T) {
 	require.Error(t, validateTrafficRule(nil))
 }
 
-func edgeRule(t *testing.T, name string) *trafficrulepb.TrafficRule {
+func edgeRule(t *testing.T, name string) *deliveryrulepb.TrafficRule {
 	t.Helper()
 
-	return &trafficrulepb.TrafficRule{
+	return &deliveryrulepb.TrafficRule{
 		Id:       "trule_edge",
 		Name:     name,
 		Status:   typepb.Status_STATUS_ACTIVE,
 		Priority: 3,
-		Action: &rulepb.TrafficAction{
+		Action: &secpb.TrafficAction{
 			Type:   _redirect,
 			Params: paramsOf(t, map[string]any{"location": "/docs"}),
 		},
@@ -123,7 +123,7 @@ func TestImportTrafficRulesCreates(t *testing.T) {
 	srv := New(repo, nil)
 
 	err := srv.ImportTrafficRules(t.Context(), _owner,
-		[]*trafficrulepb.TrafficRule{edgeRule(t, "docs")})
+		[]*deliveryrulepb.TrafficRule{edgeRule(t, "docs")})
 
 	require.NoError(t, err)
 	require.Len(t, repo.created, 1)
@@ -138,13 +138,13 @@ func TestImportTrafficRulesCreates(t *testing.T) {
 }
 
 func TestImportTrafficRulesUpdatesByName(t *testing.T) {
-	repo := &fakeRepo{stored: []*trafficpb.TrafficRule{
+	repo := &fakeRepo{stored: []*deliverypb.TrafficRule{
 		{Id: "trule_stored", Name: "docs"},
 	}}
 	srv := New(repo, nil)
 
 	err := srv.ImportTrafficRules(t.Context(), _owner,
-		[]*trafficrulepb.TrafficRule{edgeRule(t, "docs")})
+		[]*deliveryrulepb.TrafficRule{edgeRule(t, "docs")})
 
 	require.NoError(t, err)
 	require.Len(t, repo.updated, 1)
@@ -158,7 +158,7 @@ func TestImportTrafficRulesInvalid(t *testing.T) {
 
 	tests := []struct {
 		name     string
-		giveRule *trafficrulepb.TrafficRule
+		giveRule *deliveryrulepb.TrafficRule
 	}{
 		{"unnamed", edgeRule(t, "")},
 		{"no location", invalid},
@@ -169,7 +169,7 @@ func TestImportTrafficRulesInvalid(t *testing.T) {
 			repo := &fakeRepo{}
 
 			err := New(repo, nil).ImportTrafficRules(t.Context(),
-				_owner, []*trafficrulepb.TrafficRule{tt.giveRule})
+				_owner, []*deliveryrulepb.TrafficRule{tt.giveRule})
 
 			require.Error(t, err)
 			assert.Empty(t, repo.created)

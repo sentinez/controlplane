@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package trafficsvc
+package deliverysvc
 
 import (
 	"context"
@@ -23,8 +23,8 @@ import (
 	"github.com/sentinez/core/modules/szrule"
 	"github.com/sentinez/pkg/szerror"
 	"github.com/sentinez/pkg/szprotobuf"
-	trafficpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/traffic/v1"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -33,16 +33,16 @@ const _paramLocation = "location"
 
 // _trafficRuleUpdatable the fields of a traffic rule an update writes.
 var _trafficRuleUpdatable = []string{
-	trafficpb.TrafficRule_Name, trafficpb.TrafficRule_Description,
-	trafficpb.TrafficRule_Expr, trafficpb.TrafficRule_Status,
-	trafficpb.TrafficRule_Priority, trafficpb.TrafficRule_Action,
-	trafficpb.TrafficRule_ActionParams,
+	deliverypb.TrafficRule_Name, deliverypb.TrafficRule_Description,
+	deliverypb.TrafficRule_Expr, deliverypb.TrafficRule_Status,
+	deliverypb.TrafficRule_Priority, deliverypb.TrafficRule_Action,
+	deliverypb.TrafficRule_ActionParams,
 }
 
 // CreateTrafficRule creates a traffic rule in the resource of its owner.
-func (srv *TrafficService) CreateTrafficRule(ctx context.Context,
-	req *trafficpb.CreateTrafficRuleRequest,
-) (*trafficpb.CreateTrafficRuleResponse, error) {
+func (srv *DeliveryService) CreateTrafficRule(ctx context.Context,
+	req *deliverypb.CreateTrafficRuleRequest,
+) (*deliverypb.CreateTrafficRuleResponse, error) {
 	rule := req.GetTrafficrule()
 	if err := validateTrafficRule(rule); err != nil {
 		return nil, err
@@ -60,27 +60,27 @@ func (srv *TrafficService) CreateTrafficRule(ctx context.Context,
 		return nil, err
 	}
 
-	return &trafficpb.CreateTrafficRuleResponse{Id: created.GetId()}, nil
+	return &deliverypb.CreateTrafficRuleResponse{Id: created.GetId()}, nil
 }
 
 // GetTrafficRule retrieves a traffic rule by id.
-func (srv *TrafficService) GetTrafficRule(ctx context.Context,
-	req *trafficpb.GetTrafficRuleRequest,
-) (*trafficpb.GetTrafficRuleResponse, error) {
+func (srv *DeliveryService) GetTrafficRule(ctx context.Context,
+	req *deliverypb.GetTrafficRuleRequest,
+) (*deliverypb.GetTrafficRuleResponse, error) {
 	rule, err := authz.Owned(ctx, srv.authz, srv.trafficRuleRepo.Get,
 		"traffic rule", req.GetId(), authz.Read)
 	if err != nil {
 		return nil, err
 	}
 
-	return &trafficpb.GetTrafficRuleResponse{Trafficrule: rule}, nil
+	return &deliverypb.GetTrafficRuleResponse{Trafficrule: rule}, nil
 }
 
 // UpdateTrafficRule updates the fields of a traffic rule its update_mask
 // names; the rule they make must be valid.
-func (srv *TrafficService) UpdateTrafficRule(ctx context.Context,
-	req *trafficpb.UpdateTrafficRuleRequest,
-) (*trafficpb.UpdateTrafficRuleResponse, error) {
+func (srv *DeliveryService) UpdateTrafficRule(ctx context.Context,
+	req *deliverypb.UpdateTrafficRuleRequest,
+) (*deliverypb.UpdateTrafficRuleResponse, error) {
 	if req.GetTrafficrule() == nil {
 		return nil, szerror.StatusInvalidArgumentF("trafficrule is required")
 	}
@@ -108,13 +108,13 @@ func (srv *TrafficService) UpdateTrafficRule(ctx context.Context,
 
 	auditchange.Set(ctx, before, rule, paths)
 
-	return &trafficpb.UpdateTrafficRuleResponse{Trafficrule: rule}, nil
+	return &deliverypb.UpdateTrafficRuleResponse{Trafficrule: rule}, nil
 }
 
 // DeleteTrafficRule removes a traffic rule by id.
-func (srv *TrafficService) DeleteTrafficRule(ctx context.Context,
-	req *trafficpb.DeleteTrafficRuleRequest,
-) (*trafficpb.DeleteTrafficRuleResponse, error) {
+func (srv *DeliveryService) DeleteTrafficRule(ctx context.Context,
+	req *deliverypb.DeleteTrafficRuleRequest,
+) (*deliverypb.DeleteTrafficRuleResponse, error) {
 	_, err := authz.Owned(ctx, srv.authz, srv.trafficRuleRepo.Get,
 		"traffic rule", req.GetId(), authz.Write)
 	if err != nil {
@@ -125,17 +125,17 @@ func (srv *TrafficService) DeleteTrafficRule(ctx context.Context,
 		return nil, err
 	}
 
-	return &trafficpb.DeleteTrafficRuleResponse{}, nil
+	return &deliverypb.DeleteTrafficRuleResponse{}, nil
 }
 
 // ListTrafficRules lists the traffic rules of the resources of the
 // caller.
-func (srv *TrafficService) ListTrafficRules(ctx context.Context,
-	req *trafficpb.ListTrafficRulesRequest,
-) (*trafficpb.ListTrafficRulesResponse, error) {
+func (srv *DeliveryService) ListTrafficRules(ctx context.Context,
+	req *deliverypb.ListTrafficRulesRequest,
+) (*deliverypb.ListTrafficRulesResponse, error) {
 	req, ok, err := authz.Scoped(ctx, srv.authz, req)
 	if err != nil || !ok {
-		return &trafficpb.ListTrafficRulesResponse{}, err
+		return &deliverypb.ListTrafficRulesResponse{}, err
 	}
 
 	rules, total, err := srv.trafficRuleRepo.List(ctx, req)
@@ -143,7 +143,7 @@ func (srv *TrafficService) ListTrafficRules(ctx context.Context,
 		return nil, err
 	}
 
-	return &trafficpb.ListTrafficRulesResponse{
+	return &deliverypb.ListTrafficRulesResponse{
 		Trafficrules: rules,
 		Total:        total,
 	}, nil
@@ -152,7 +152,7 @@ func (srv *TrafficService) ListTrafficRules(ctx context.Context,
 // validateTrafficRule rejects a rule the edge could not run: an
 // expression outside of szrule.Schema, or a REDIRECT or ROUTE_TO without
 // a location.
-func validateTrafficRule(rule *trafficpb.TrafficRule) error {
+func validateTrafficRule(rule *deliverypb.TrafficRule) error {
 	if rule == nil {
 		return szerror.StatusInvalidArgumentF("trafficrule is required")
 	}
@@ -166,10 +166,10 @@ func validateTrafficRule(rule *trafficpb.TrafficRule) error {
 
 // validateLocation requires the location of a REDIRECT or ROUTE_TO, on
 // one line: the edge writes it into a header.
-func validateLocation(rule *trafficpb.TrafficRule) error {
+func validateLocation(rule *deliverypb.TrafficRule) error {
 	switch rule.GetAction() {
-	case rulepb.TrafficActionType_TRAFFIC_ACTION_TYPE_REDIRECT,
-		rulepb.TrafficActionType_TRAFFIC_ACTION_TYPE_ROUTE_TO:
+	case secpb.TrafficActionType_TRAFFIC_ACTION_TYPE_REDIRECT,
+		secpb.TrafficActionType_TRAFFIC_ACTION_TYPE_ROUTE_TO:
 	default:
 		return nil
 	}
