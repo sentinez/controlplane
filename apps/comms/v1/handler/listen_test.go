@@ -56,13 +56,14 @@ func feeds(all ...feed) commsrepos.Listen {
 	}
 }
 
-// running runs the handler of listen in the bubble of t, whose repo it
-// returns with what its hub publishes.
-func running(t *testing.T, listen commsrepos.Listen,
-) (*Comms, *notificationmock.MockINotification, <-chan *commspb.Notification) {
+// running runs the handler of repo and listen in the bubble of t, and returns
+// it with what its hub publishes. The handler reads repo at once: what repo
+// expects is declared before.
+func running(t *testing.T, repo *notificationmock.MockINotification,
+	listen commsrepos.Listen,
+) (*Comms, <-chan *commspb.Notification) {
 	t.Helper()
 
-	repo := notificationmock.NewMockINotification(t)
 	h := New(repo, nil, listen)
 	got, unsubscribe := h.hub.Subscribe(tenantFilter())
 	t.Cleanup(unsubscribe)
@@ -75,7 +76,7 @@ func running(t *testing.T, listen commsrepos.Listen,
 		assert.NoError(t, <-done)
 	})
 
-	return h, repo, got
+	return h, got
 }
 
 // stored makes the repo list ns, the newest first, once.
@@ -88,8 +89,7 @@ func stored(repo *notificationmock.MockINotification,
 
 func TestRunPublishesThoseOfOtherProcesses(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		f := make(feed)
-		h, repo, got := running(t, feeds(f))
+		repo := notificationmock.NewMockINotification(t)
 		old, own := notificationOf("tnt_a"), notificationOf("tnt_a")
 		other := notificationOf("tnt_a")
 		stored(repo, old)
@@ -97,6 +97,8 @@ func TestRunPublishesThoseOfOtherProcesses(t *testing.T) {
 			Return(nil, szerror.ErrNotFound)
 		repo.EXPECT().Get(mock.Anything, other.GetId()).Return(other, nil)
 
+		f := make(feed)
+		h, got := running(t, repo, feeds(f))
 		h.hub.Publish(own)
 		f <- own.GetId() // not read again
 		f <- "ntf_deleted"
@@ -111,13 +113,14 @@ func TestRunPublishesThoseOfOtherProcesses(t *testing.T) {
 
 func TestRunCatchesUpWhenLost(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		lost, f := make(feed), make(feed)
-		_, repo, got := running(t, feeds(nil, lost, nil, f))
+		repo := notificationmock.NewMockINotification(t)
 		old := notificationOf("tnt_a")
 		first, second := notificationOf("tnt_a"), notificationOf("tnt_a")
 		stored(repo, old)
 		stored(repo, second, first, old)
 
+		lost, f := make(feed), make(feed)
+		_, got := running(t, repo, feeds(nil, lost, nil, f))
 		close(lost)
 		f <- second.GetId() // published by then: not read
 		synctest.Wait()
